@@ -179,3 +179,14 @@ Setiap jadwal online menampilkan status:
 - **Selesai**: setelah jam selesai.
 
 Halaman detail menampilkan siapa saja yang masuk lewat portal beserta jamnya, dan diperbarui tiap 30 detik. Google Meet dan Zoom tidak memberi data peserta untuk link biasa. Karena itu yang tercatat hanya yang masuk lewat tombol **Gabung** di portal (tabel `schedule_joins`). Orang yang membuka link langsung di aplikasi Meet atau Zoom tidak terlihat.
+
+## Observability
+
+Admin portal dapat membuka menu **Observability** untuk melihat metrik HTTP, log request, dan detail trace dari ketiga aplikasi. Riwayat yang ditampilkan mencakup satu jam terakhir dengan batas 2.000 request per aplikasi. Penyimpanan berada di memori satu proses API portal dan dimulai ulang saat proses berhenti.
+
+1. Isi `OBSERVABILITY_PRESENCE_KEY` dan `OBSERVABILITY_SOCIAL_CREDIT_KEY` di `portal_kolab/api/.env` dengan dua kunci acak yang berbeda.
+2. Di `presencekolab/.env` dan `socialcreditkolab/.env`, isi `OBSERVABILITY_INGEST_KEY` dengan kunci pasangannya dan set `OBSERVABILITY_PORTAL_URL=https://portal.kolab.top`. Kedua backend mengirim telemetri ke `https://portal.kolab.top/api/observability/ingest/<service>`. Portal memakai `https://absen.kolab.top` dan `https://socialcredit.kolab.top` untuk panggilan integrasi Nilai Magang.
+3. Mulai ulang backend yang sedang berjalan. Jika Laravel memakai cache konfigurasi, bangun ulang dengan `php artisan config:cache`.
+4. Buka Nilai Magang untuk mahasiswa yang memiliki magang terdaftar agar portal memanggil integrasi yang sudah dikonfigurasi. Setelah panggilan baru terjadi, pilih **Lihat trace** pada log `GET /api/scores`. Panggilan yang dilayani cache tidak menghasilkan span di backend tujuan.
+
+Kredensial observability berada di backend. Log mencatat metode, template rute, status HTTP, durasi, dan ID trace. Pengiriman dari aplikasi lain bersifat best effort.

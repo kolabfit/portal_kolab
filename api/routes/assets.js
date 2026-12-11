@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import db from '../lib/db.js';
 import { requireSession } from '../lib/session.js';
 import * as cdn from '../lib/kroomboxCdn.js';
+import { publicApiBase } from '../lib/publicUrl.js';
 import { validateFile, FILE_VALIDATION } from '../config/storage.js';
 
 const router = express.Router();
@@ -29,7 +30,7 @@ const upload = multer({
 // Delegates to the canonical repo file access handler.
 router.get('/cdn-repo/:id/access', (req, res) => {
   const repoId = req.params.id;
-  return res.redirect(`${req.protocol}://${req.get('host')}/api/files/${encodeURIComponent(repoId)}`);
+  return res.redirect(`${publicApiBase(req)}/files/${encodeURIComponent(repoId)}`);
 });
 
 // ─── POST /api/assets/upload ────────────────────────────────────────────────
