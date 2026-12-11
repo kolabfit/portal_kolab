@@ -11,11 +11,14 @@ const CACHE_MS = 10 * 60 * 1000;
 // ponytail: cache per proses, hilang saat restart & tidak dibagi antar instance; cukup untuk 1 server API.
 const cache = new Map();
 
-async function fetchJson(baseUrl, key, path) {
+async function fetchJson(baseUrl, key, path, traceparent) {
   const hit = cache.get(baseUrl + path);
   if (hit && hit.expires > Date.now()) return hit.data;
   const response = await fetch(baseUrl.replace(/\/+$/, '') + path, {
-    headers: { 'X-Integration-Key': key, Accept: 'application/json' },
+    headers: {
+      'X-Integration-Key': key, Accept: 'application/json',
+      ...(traceparent && { traceparent }),
+    },
     redirect: 'manual',
     signal: AbortSignal.timeout(60_000),
   });
@@ -73,7 +76,7 @@ router.get('/', async (req, res, next) => {
     if (!sc || !process.env.SOCIAL_CREDIT_API_KEY) sources.socialCredit = 'not_configured';
     else if (internships.length) {
       try {
-        const rows = await fetchJson(sc, process.env.SOCIAL_CREDIT_API_KEY, '/api/integration/scores');
+        const rows = await fetchJson(sc, process.env.SOCIAL_CREDIT_API_KEY, '/api/integration/scores', req.traceparent);
         socialCredit = new Map(rows.filter(r => r.nim).map(r => [String(r.nim).trim(), r]));
       } catch (error) { console.error('Social credit scores error:', error.message); sources.socialCredit = 'error'; }
     }
@@ -84,7 +87,7 @@ router.get('/', async (req, res, next) => {
     else {
       for (const period of presencePeriods(internships)) {
         try {
-          const rows = await fetchJson(pr, process.env.PRESENCE_API_KEY, `/api/integration/discipline?from=${period.from}&to=${period.to}`);
+          const rows = await fetchJson(pr, process.env.PRESENCE_API_KEY, `/api/integration/discipline?from=${period.from}&to=${period.to}`, req.traceparent);
           const byNim = new Map(rows.filter(r => r.nim).map(r => [String(r.nim).trim(), r]));
           for (const nim of period.nims) if (byNim.has(nim)) presence.set(nim, byNim.get(nim));
         } catch (error) { console.error('Presence KPI error:', error.message); sources.presence = 'error'; }

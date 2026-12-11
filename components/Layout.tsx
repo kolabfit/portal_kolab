@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   LayoutDashboard, UserCircle, Calendar, Flag, Info, Megaphone,
-  Settings, LogOut, Menu, Bell, Users, FolderOpen, Database, X, Clock, FileText, Radio, Tags, Building2, FileStack, Award, Package, Box
+  Settings, LogOut, Menu, Bell, Users, FolderOpen, Database, X, Clock, FileText, Radio, Tags, Building2, FileStack, Award, Package, Box, Activity
 } from 'lucide-react';
 import { AppNotification, UserRole } from '../types';
 import { api } from '../api';
@@ -64,6 +64,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, user
     menuItems.push({ id: 'facility-inventory', label: 'Kelola Aset Sarana', icon: Package });
     menuItems.push({ id: 'article-taxonomy', label: 'Kategori & Tag Artikel', icon: Tags });
     menuItems.push({ id: 'settings', label: 'System', icon: Settings });
+    menuItems.push({ id: 'observability', label: 'Observability', icon: Activity });
   }
 
   const fetchNotifications = async () => {
