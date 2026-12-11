@@ -7,6 +7,14 @@ export async function migrateScheduleJoins(db) {
     schedule_id VARCHAR(100) NOT NULL, user_role VARCHAR(20) NOT NULL, user_id VARCHAR(100) NOT NULL,
     user_name VARCHAR(255) NOT NULL DEFAULT '', joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (schedule_id, user_role, user_id), KEY idx_schedule_joins_time (schedule_id, joined_at))`);
+  // The table takes the server default collation (utf8mb4_0900_ai_ci on MySQL 8), but older databases hold
+  // schedules in utf8mb4_unicode_ci, and comparing schedule_id across them fails with "Illegal mix of collations".
+  const [[table]] = await db.query(`SELECT
+    (SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='schedules' AND COLUMN_NAME='id') AS target,
+    (SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='schedule_joins' AND COLUMN_NAME='schedule_id') AS joins_collation`);
+  if (/^utf8mb4_\w+$/.test(table?.target || '') && table.target !== table.joins_collation) {
+    await db.query(`ALTER TABLE schedule_joins CONVERT TO CHARACTER SET utf8mb4 COLLATE ${table.target}`);
+  }
 }
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
