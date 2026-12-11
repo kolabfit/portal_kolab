@@ -24,6 +24,7 @@ import assetRoutes from './routes/assets.js';
 import mitraRoutes from './routes/mitra.js';
 import lettersRoutes from './routes/letters.js';
 import { migrate } from './scripts/migrate.js';
+import { rewriteInternalFileUrls } from './lib/publicUrl.js';
 import scoreRoutes from './routes/scores.js';
 import facilityInventoryRoutes from './routes/facilityInventory.js';
 import virtualOfficeRoutes from './routes/virtualOffice.js';
@@ -83,6 +84,7 @@ const swaggerDocument = YAML.load(path.join(__dirname, 'swagger.yml'));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Routes
+app.use('/api', rewriteInternalFileUrls);
 app.use('/api/files', fileRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/data', dataRoutes);

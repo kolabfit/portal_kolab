@@ -2,6 +2,7 @@ import express from 'express';
 import db from '../lib/db.js';
 import { record } from '../lib/serializers.js';
 import { listRepository } from '../lib/repository.js';
+import { publicApiBase } from '../lib/publicUrl.js';
 import { sanitizeArticleHtml } from '../lib/articleHtml.js';
 import { requireSession } from '../lib/session.js';
 import { listInternships } from '../lib/internships.js';
@@ -153,7 +154,7 @@ router.get('/articles', async (req, res) => {
       const attsByArticle = {};
       attRows.forEach(r => {
         if (!attsByArticle[r.article_id]) attsByArticle[r.article_id] = [];
-        const origin = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}/api`).replace(/\/$/, '');
+        const origin = publicApiBase(req);
         attsByArticle[r.article_id].push({ id: r.id, fileId: r.file_id, originalName: r.original_name, mimeType: r.mime_type, size: Number(r.size), url: r.storage_provider === 'KROOMBOX_CDN' ? `${origin}/assets/${encodeURIComponent(r.file_id)}/access` : `${origin}/files/${encodeURIComponent(r.file_id)}` });
       });
       
@@ -191,9 +192,9 @@ router.get('/tags', async (req, res) => {
 
 // Both legacy GET and the UI POST use the same MySQL serializer.
 router.get('/getRepoFiles', requireSession, async (req, res, next) => {
-  try { res.json(await listRepository(req.user, false, process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}/api`)); } catch (error) { next(error); }
+  try { res.json(await listRepository(req.user, false, publicApiBase(req))); } catch (error) { next(error); }
 });
 router.get('/getAdminRepoData', requireSession, async (req, res, next) => {
-  try { res.json(await listRepository(req.user, true, process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}/api`)); } catch (error) { next(error); }
+  try { res.json(await listRepository(req.user, true, publicApiBase(req))); } catch (error) { next(error); }
 });
 export default router;

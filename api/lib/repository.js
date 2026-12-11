@@ -3,6 +3,7 @@ import db from './db.js';
 import { repoItem } from './serializers.js';
 import * as cdn from './kroomboxCdn.js';
 import { syncRepositoryCdn } from './repoCdnSync.js';
+import { publicApiBase } from './publicUrl.js';
 
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 export const repositoryActions = ['getRepoFiles', 'getAdminRepoData', 'uploadFile', 'uploadToRepo', 'createFolder', 'renameRepoItem', 'copyRepoItem', 'deleteRepoItem'];
@@ -43,7 +44,7 @@ export async function listRepository(user, all = false, apiOrigin = process.env.
 
 export async function repositoryAction(req) {
   const p = req.body, user = req.user, action = p.action;
-  if (action === 'getRepoFiles' || action === 'getAdminRepoData') return listRepository(user, action === 'getAdminRepoData', process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}/api`);
+  if (action === 'getRepoFiles' || action === 'getAdminRepoData') return listRepository(user, action === 'getAdminRepoData', publicApiBase(req));
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
@@ -112,14 +113,12 @@ export async function repositoryAction(req) {
           storageProvider = 'KROOMBOX_CDN';
 
           // For repo: use Portal access URL (authorizes download)
-          const origin = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}/api`).replace(/\/$/, '');
-          url = `${origin}/files/${id}`;
+          url = `${publicApiBase(req)}/files/${id}`;
         } catch (cdnErr) {
           // Fallback to legacy if CDN fails
           console.warn('[Repo] CDN upload failed, using legacy storage:', cdnErr.message);
           storageProvider = 'LEGACY';
-          const origin = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}/api`).replace(/\/$/, '');
-          url = `${origin}/files/${id}`;
+          url = `${publicApiBase(req)}/files/${id}`;
         }
       }
 
@@ -209,8 +208,7 @@ export async function repositoryAction(req) {
                 }
               }
             }
-            const origin = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}/api`).replace(/\/$/, '');
-            url = newStorageProvider === 'KROOMBOX_CDN' ? `${origin}/files/${id}` : `${origin}/files/${id}`;
+            url = `${publicApiBase(req)}/files/${id}`;
           }
 
           await conn.execute(
