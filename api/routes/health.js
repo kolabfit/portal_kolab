@@ -1,6 +1,6 @@
 ﻿import express from 'express';
 import db from '../lib/db.js';
-import { checkHealth as cdnHealth } from '../lib/kroomboxCdn.js';
+import { checkHealth as cdnHealth, cdnConfig } from '../lib/kroomboxCdn.js';
 
 const router = express.Router();
 
@@ -11,16 +11,16 @@ router.get('/', async (req, res) => {
     const dbMs = Date.now() - dbStart;
 
     // CDN health check (non-blocking — don't bring API down if CDN is slow)
-    let cdnStatus = 'unknown';
+    let cdnStatus = 'unknown', cdnDetail = null;
     try {
-      const cdnStart = Date.now();
-      cdnStatus = await Promise.race([
+      cdnDetail = await Promise.race([
         cdnHealth(),
         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
       ]);
-      cdnStatus = cdnStatus === 'ok' ? 'ok' : 'error';
+      cdnStatus = cdnDetail === 'ok' ? 'ok' : 'error';
     } catch {
       cdnStatus = 'unavailable';
+      cdnDetail = 'timeout';
     }
 
     res.json({
@@ -29,6 +29,8 @@ router.get('/', async (req, res) => {
       database: 'ok',
       databaseLatencyMs: dbMs,
       cdn: cdnStatus,
+      cdnDetail,
+      cdnConfigured: cdnConfig(),
       timestamp: new Date().toISOString(),
       version: '1.1.0'
     });

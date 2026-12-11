@@ -269,11 +269,15 @@ export async function checkHealth() {
       params: { limit: 1, projectId: PROJECT_ID },
       timeout: 10000
     });
-    return response.status === 200 ? 'ok' : 'error';
-  } catch {
-    return 'error';
+    return response.status === 200 ? 'ok' : `error:${response.status}`;
+  } catch (err) {
+    // HTTP status (401 = bad key) or network code (ENOTFOUND, ETIMEDOUT) tells a key problem from a blocked server.
+    return `error:${err.response?.status || err.code || 'unknown'}`;
   }
 }
+
+// Which CDN settings are present, never their values.
+export const cdnConfig = () => ({ apiKey: Boolean(API_KEY), jwt: Boolean(CDN_JWT), projectId: Boolean(PROJECT_ID), baseUrl: BASE_URL });
 
 /**
  * Wait for a CDN file to reach READY status.
